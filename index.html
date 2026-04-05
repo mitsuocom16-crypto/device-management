@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>社用端末管理システム</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Noto Sans JP', sans-serif; background: #f1f5f9; min-height: 100vh; }
+
+/* ===== SETUP SCREEN ===== */
+#setup-screen {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; padding: 20px;
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%);
+}
+.setup-box {
+  background: #fff; border-radius: 24px; padding: 36px;
+  max-width: 480px; width: 100%; box-shadow: 0 24px 80px rgba(0,0,0,0.4);
+}
+.setup-box h2 { font-size: 22px; font-weight: 900; color: #1e293b; margin-bottom: 8px; }
+.setup-box p { font-size: 13px; color: #64748b; margin-bottom: 20px; line-height: 1.7; }
+.setup-steps { background: #f8fafc; border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+.setup-step { display: flex; gap: 12px; margin-bottom: 12px; align-items: flex-start; }
+.setup-step:last-child { margin-bottom: 0; }
+.step-num { background: #6366f1; color: #fff; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; flex-shrink: 0; margin-top: 1px; }
+.step-text { font-size: 12px; color: #475569; line-height: 1.6; }
+.step-text a { color: #6366f1; font-weight: 700; }
+.setup-inp { width: 100%; border: 2px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; font-size: 14px; font-family: 'JetBrains Mono', monospace; outline: none; margin-bottom: 8px; }
+.setup-inp:focus { border-color: #6366f1; }
+.setup-inp2 { width: 100%; border: 2px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; font-size: 14px; font-family: 'JetBrains Mono', monospace; outline: none; margin-bottom: 16px; }
+.setup-inp2:focus { border-color: #6366f1; }
+.setup-btn { width: 100%; background: #6366f1; color: #fff; border: none; border-radius: 10px; padding: 13px; font-weight: 900; font-size: 15px; cursor: pointer; font-family: inherit; }
+.setup-hint { font-size: 11px; color: #94a3b8; margin-top: 12px; text-align: center; }
+
+/* ===== MAIN APP ===== */
+#app { display: none; }
+.header { background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%); color: #fff; padding: 20px 24px 0; }
+.header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 10px; flex-wrap: wrap; }
+.brand { font-size: 11px; letter-spacing: 3px; color: #a5b4fc; font-weight: 700; margin-bottom: 4px; }
+h1 { font-size: 20px; font-weight: 900; }
+.hbtns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn-csv { background: #6366f1; color: #fff; border: none; border-radius: 10px; padding: 8px 14px; font-weight: 700; cursor: pointer; font-size: 12px; font-family: inherit; }
+.btn-add { background: #10b981; color: #fff; border: none; border-radius: 10px; padding: 8px 14px; font-weight: 700; cursor: pointer; font-size: 12px; font-family: inherit; }
+.btn-sync { background: rgba(255,255,255,0.15); color: #fff; border: none; border-radius: 10px; padding: 8px 14px; font-weight: 700; cursor: pointer; font-size: 12px; font-family: inherit; }
+.sync-status { font-size: 11px; color: #a5b4fc; display: flex; align-items: center; gap: 4px; }
+.stats { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.stat { background: rgba(255,255,255,0.08); border-radius: 10px; padding: 8px 12px; flex: 1; text-align: center; min-width: 50px; }
+.stat-val { font-size: 18px; font-weight: 900; font-family: 'JetBrains Mono', monospace; }
+.stat-label { font-size: 10px; color: #94a3b8; margin-top: 2px; }
+.tabs { display: flex; }
+.tab { background: transparent; color: #a5b4fc; border: none; padding: 10px 20px; font-weight: 700; font-size: 13px; cursor: pointer; border-radius: 10px 10px 0 0; font-family: inherit; }
+.tab.active { background: #fff; color: #312e81; }
+.content { padding: 16px; }
+.filters { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.filters input[type=text] { flex: 1; min-width: 180px; border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; font-size: 13px; outline: none; font-family: inherit; }
+.filters select { border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none; cursor: pointer; background: #fafafa; font-family: inherit; }
+.count { font-size: 12px; color: #94a3b8; margin-left: auto; white-space: nowrap; }
+.table-wrap { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead { background: #f8fafc; }
+th { padding: 10px 10px; text-align: left; font-weight: 700; color: #475569; white-space: nowrap; border-bottom: 2px solid #e2e8f0; }
+th button { background: none; border: none; cursor: pointer; font-weight: 700; color: #64748b; font-size: 11px; font-family: inherit; white-space: nowrap; }
+th button.active { color: #6366f1; }
+td { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; white-space: nowrap; }
+tr:nth-child(odd) td { background: #fff; }
+tr:nth-child(even) td { background: #fafbff; }
+tr:hover td { background: #eef2ff !important; cursor: pointer; }
+.badge-type { display: inline-flex; align-items: center; gap: 3px; border-radius: 6px; padding: 2px 7px; font-size: 11px; font-weight: 700; }
+.badge-iphone  { background: #6366f120; color: #6366f1; }
+.badge-android { background: #10b98120; color: #10b981; }
+.badge-ipad    { background: #f59e0b20; color: #f59e0b; }
+.badge-pc      { background: #0ea5e920; color: #0369a1; }
+.badge-router  { background: #8b5cf620; color: #6d28d9; }
+.user-tag { background: #f1f5f9; border-radius: 6px; padding: 2px 7px; font-weight: 700; }
+.loc-tag { display: inline-block; border-radius: 6px; padding: 2px 7px; font-size: 11px; font-weight: 700; }
+.loc-nagoya  { background: #fef3c7; color: #92400e; }
+.loc-fukuoka { background: #dcfce7; color: #166534; }
+.loc-osaka   { background: #e0e7ff; color: #3730a3; }
+.phone-text { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+.masked-wrap { display: inline-flex; align-items: center; gap: 3px; }
+.masked-text { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+.mask-btn { background: none; border: none; cursor: pointer; padding: 2px 3px; color: #94a3b8; font-size: 11px; }
+.status-select { border-radius: 20px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer; outline: none; appearance: none; text-align: center; font-family: inherit; border: 1px solid; }
+.s-lent     { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.s-returned { background: #dcfce7; color: #166534; border-color: #86efac; }
+.s-repair   { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+.s-stored   { background: #e0e7ff; color: #3730a3; border-color: #a5b4fc; }
+.carrier-tag { display: inline-block; border-radius: 6px; padding: 2px 7px; font-size: 11px; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+.c-dz  { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+.c-sz  { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+.c-az  { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.c-drz { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.c-arz { background: #ede9fe; color: #5b21b6; border: 1px solid #ddd6fe; }
+.c-srz { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.c-rz  { background: #fdf4ff; color: #86198f; border: 1px solid #f0abfc; }
+.c-sb  { background: #fff7ed; color: #9a3412; border: 1px solid #fdba74; }
+.c-other { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+.opt-badge { display: inline-block; border-radius: 4px; padding: 1px 6px; font-size: 10px; font-weight: 700; }
+.opt-on  { background: #dcfce7; color: #166534; }
+.opt-off { background: #f1f5f9; color: #94a3b8; }
+.na  { color: #94a3b8; font-size: 11px; }
+.yen { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #374151; }
+.warn-soon { color: #d97706; font-weight: 700; font-size: 11px; }
+.warn-past { color: #dc2626; font-weight: 700; font-size: 11px; }
+/* Modal */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+.overlay.show { display: flex; }
+.modal { background: #fff; border-radius: 20px; padding: 22px; max-width: 580px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-height: 92vh; overflow-y: auto; }
+.modal-hd { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+.modal-close { background: #f1f5f9; border: none; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 16px; flex-shrink: 0; }
+.msec { font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #a5b4fc; margin: 14px 0 6px; padding-bottom: 4px; border-bottom: 2px solid #f1f5f9; }
+.mrow { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #f1f5f9; gap: 10px; }
+.mlabel { color: #64748b; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.msel { border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-family: inherit; outline: none; background: #fff; cursor: pointer; }
+.msel:focus { border-color: #6366f1; }
+.minp { border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-family: inherit; outline: none; width: 180px; text-align: right; }
+.minp:focus { border-color: #6366f1; }
+.mtoggle { display: flex; align-items: center; gap: 8px; }
+.toggle-wrap { position: relative; width: 44px; height: 24px; cursor: pointer; display: inline-block; }
+.toggle-wrap input { opacity: 0; width: 0; height: 0; position: absolute; }
+.toggle-slider { position: absolute; inset: 0; background: #e2e8f0; border-radius: 24px; transition: .3s; }
+.toggle-slider:before { content: ''; position: absolute; height: 18px; width: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .3s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+input:checked + .toggle-slider { background: #10b981; }
+input:checked + .toggle-slider:before { transform: translateX(20px); }
+.save-btn { width: 100%; margin-top: 14px; background: #6366f1; color: #fff; border: none; border-radius: 10px; padding: 12px; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; }
+.del-btn { width: 100%; margin-top: 8px; background: #fff; color: #ef4444; border: 2px solid #fca5a5; border-radius: 10px; padding: 10px; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; }
+/* Add modal */
+.add-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+.add-modal.show { display: flex; }
+.add-form { background: #fff; border-radius: 20px; padding: 22px; max-width: 580px; width: 100%; max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-group label { font-size: 12px; font-weight: 700; color: #64748b; }
+.form-group input, .form-group select { border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit; outline: none; }
+.form-group input:focus, .form-group select:focus { border-color: #6366f1; }
+.form-full { grid-column: 1 / -1; }
+.form-sec { grid-column: 1/-1; font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #6366f1; margin-top: 8px; padding-bottom: 6px; border-bottom: 2px solid #e0e7ff; }
+.check-row { display: flex; align-items: center; gap: 8px; }
+.check-row input[type=checkbox] { width: 16px; height: 16px; accent-color: #6366f1; cursor: pointer; }
+.check-row label { font-size: 13px; color: #374151; cursor: pointer; font-weight: 600; }
+/* Loading */
+.loading-bar { height: 3px; background: linear-gradient(90deg, #6366f1, #8b5cf6, #6366f1); background-size: 200%; animation: lb 1.5s linear infinite; display: none; }
+.loading-bar.show { display: block; }
+@keyframes lb { 0%{background-position:0%} 100%{background-position:200%} }
+/* History */
+.history-item { padding: 12px 18px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 12px; }
+.history-empty { text-align: center; padding: 60px; color: #94a3b8; }
+/* Toast */
+.toast { display: none; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); color: #fff; padding: 11px 18px; border-radius: 12px; font-size: 13px; font-weight: 600; z-index: 300; white-space: nowrap; }
+.toast.show { display: block; animation: fu .3s ease; }
+.toast.success { background: #1e293b; }
+.toast.error   { background: #dc2626; }
+.toast.syncing { background: #6366f1; }
+@keyframes fu { from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)} }
+.empty { text-align: center; padding: 40px; color: #94a3b8; }
+</style>
+</head>
+<body>
+
+<!-- ===== SETUP SCREEN ===== -->
+<div id="setup-screen">
+  <div class="setup-box">
+    <h2>🔧 初回セットアップ</h2>
+    <p>データをクラウドに保存するため、<strong>JSONBin.io</strong>の無料APIキーが必要です。</p>
+    <div class="setup-steps">
+      <div class="setup-step">
+        <div class="step-num">1</div>
+        <div class="step-text"><a href="https://jsonbin.io" target="_blank">jsonbin.io</a> にアクセスして無料アカウントを作成</div>
+      </div>
+      <div class="setup-step">
+        <div class="step-num">2</div>
+        <div class="step-text">ログイン後、右上のアイコン → <strong>「API Keys」</strong> をクリック</div>
+      </div>
+      <div class="setup-step">
+        <div class="step-num">3</div>
+        <div class="step-text"><strong>「+ CREATE ACCESS KEY」</strong>でキーを作成してコピー</div>
+      </div>
+      <div class="setup-step">
+        <div class="step-num">4</div>
+        <div class="step-text">下のフォームにAPIキーを貼り付けて「開始する」を押す</div>
+      </div>
+    </div>
+    <input class="setup-inp" id="api-key-input" type="text" placeholder="$2b$10$xxxxxxxxxxxxxxxxxxxxxxxx（APIキーを貼り付け）">
+    <p style="font-size:12px;color:#64748b;margin-bottom:8px">既存のBin IDがある場合は入力（初回は空欄でOK）</p>
+    <input class="setup-inp2" id="bin-id-input" type="text" placeholder="Bin ID（任意・初回は空欄）">
+    <button class="setup-btn" onclick="setupStart()">🚀 開始する</button>
+    <div class="setup-hint">APIキーとBin IDはこのブラウザに保存されます</div>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="app">
+  <div class="loading-bar" id="loading-bar"></div>
+  <div class="header">
+    <div class="header-top">
+      <div><div class="brand">ZERO GROUP</div><h1>📱 社用端末管理システム</h1></div>
+      <div class="hbtns">
+        <div class="sync-status" id="sync-status">⏳ 読込中...</div>
+        <button class="btn-sync" onclick="syncFromCloud()">🔄 最新取得</button>
+        <button class="btn-add" onclick="document.getElementById('add-modal').classList.add('show')">＋ 追加</button>
+        <button class="btn-csv" onclick="exportCSV()">⬇ CSV</button>
+        <button class="btn-sync" onclick="resetSetup()" style="background:rgba(255,255,255,0.08);font-size:11px">⚙ 設定</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-val" id="s-total" style="color:#a5b4fc">0</div><div class="stat-label">総端末数</div></div>
+      <div class="stat"><div class="stat-val" id="s-lent" style="color:#fcd34d">0</div><div class="stat-label">貸出中</div></div>
+      <div class="stat"><div class="stat-val" id="s-ret" style="color:#6ee7b7">0</div><div class="stat-label">返却済</div></div>
+      <div class="stat"><div class="stat-val" id="s-rep" style="color:#fca5a5">0</div><div class="stat-label">修理中</div></div>
+      <div class="stat"><div class="stat-val" id="s-nagoya" style="color:#fcd34d">0</div><div class="stat-label">名古屋</div></div>
+      <div class="stat"><div class="stat-val" id="s-fukuoka" style="color:#6ee7b7">0</div><div class="stat-label">福岡</div></div>
+      <div class="stat"><div class="stat-val" id="s-osaka" style="color:#a5b4fc">0</div><div class="stat-label">大阪</div></div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('list',this)">📋 端末一覧</button>
+      <button class="tab" onclick="switchTab('history',this)">🕒 更新履歴</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div id="tab-list">
+      <div class="filters">
+        <input type="text" id="search" placeholder="🔍 使用者・機種・電話番号・キャリアで検索...">
+        <select id="f-loc"><option>すべて（拠点）</option><option>名古屋</option><option>福岡</option><option>大阪</option></select>
+        <select id="f-dept"><option>すべて（部署）</option></select>
+        <select id="f-type">
+          <option>すべて（種別）</option>
+          <option>iPhone</option><option>Android</option><option>iPad</option>
+          <option>パソコン</option><option>モバイルルーター</option>
+        </select>
+        <select id="f-carrier"><option>すべて（キャリア）</option><option>dz</option><option>sZ</option><option>aZ</option><option>dRZ</option><option>aRZ</option><option>sRZ</option><option>RZ</option><option>SoftBank</option><option>未設定</option></select>
+        <select id="f-status"><option>すべて（状態）</option><option>貸出中</option><option>返却済</option><option>修理中</option><option>保管中</option></select>
+        <span class="count" id="count-label"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th><button onclick="sortBy('type')" id="sb-type">種別</button></th>
+            <th><button onclick="sortBy('model')" id="sb-model">機種</button></th>
+            <th><button onclick="sortBy('user')" id="sb-user">使用者</button></th>
+            <th><button onclick="sortBy('dept')" id="sb-dept">部署</button></th>
+            <th><button onclick="sortBy('location')" id="sb-location">拠点</button></th>
+            <th>電話番号</th>
+            <th><button onclick="sortBy('carrier')" id="sb-carrier">キャリア</button></th>
+            <th>ギガプラン</th>
+            <th>通話プラン</th>
+            <th>キャッチ</th>
+            <th>留守電</th>
+            <th>月額料金</th>
+            <th>購入プラン</th>
+            <th>端末購入金額</th>
+            <th><button onclick="sortBy('contractDate')" id="sb-contractDate">契約日</button></th>
+            <th><button onclick="sortBy('renewalDate')" id="sb-renewalDate">更新年月日</button></th>
+            <th>Apple ID / アカウント</th>
+            <th>パスワード</th>
+            <th>ステータス</th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty" id="empty-msg" style="display:none">該当する端末が見つかりません</div>
+      </div>
+    </div>
+    <div id="tab-history" style="display:none">
+      <div class="table-wrap"><div id="history-list"><div class="history-empty"><div style="font-size:40px;margin-bottom:12px">📭</div><div>まだ更新履歴はありません</div></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="overlay" id="modal" onclick="if(event.target.id==='modal')closeModal()">
+  <div class="modal">
+    <div class="modal-hd">
+      <div>
+        <div id="m-badge"></div>
+        <div style="font-size:17px;font-weight:900;color:#1e293b;margin:6px 0 2px" id="m-model"></div>
+        <div style="color:#64748b;font-size:13px" id="m-sub"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="m-rows"></div>
+    <button class="save-btn" onclick="saveModal()">💾 保存してクラウドに同期</button>
+    <button class="del-btn" onclick="deleteDevice()">🗑 この端末を削除</button>
+  </div>
+</div>
+
+<!-- Add Device Modal -->
+<div class="add-modal" id="add-modal" onclick="if(event.target.id==='add-modal')document.getElementById('add-modal').classList.remove('show')">
+  <div class="add-form">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <h2 style="font-size:18px;font-weight:900;color:#1e293b">＋ 端末を追加</h2>
+      <button style="background:#f1f5f9;border:none;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px" onclick="document.getElementById('add-modal').classList.remove('show')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-sec">基本情報</div>
+      <div class="form-group"><label>種別</label>
+        <select id="a-type"><option>iPhone</option><option>Android</option><option>iPad</option><option>パソコン</option><option>モバイルルーター</option></select>
+      </div>
+      <div class="form-group"><label>拠点</label><select id="a-loc"><option>名古屋</option><option>福岡</option><option>大阪</option></select></div>
+      <div class="form-group form-full"><label>機種名 ＊</label><input id="a-model" type="text" placeholder="例: iPhoneSE3(64GB)ミッドナイト"></div>
+      <div class="form-group"><label>使用者 ＊</label><input id="a-user" type="text" placeholder="例: 山田"></div>
+      <div class="form-group"><label>部署</label><input id="a-dept" type="text" placeholder="例: 営業"></div>
+      <div class="form-group"><label>電話番号</label><input id="a-phone" type="text" placeholder="例: 090-0000-0000"></div>
+      <div class="form-group"><label>IMEI / シリアル</label><input id="a-imei" type="text"></div>
+      <div class="form-group form-full"><label>Apple ID / アカウント</label><input id="a-appleId" type="text"></div>
+      <div class="form-group"><label>パスワード</label><input id="a-pass" type="text"></div>
+      <div class="form-group"><label>画面ロック解除コード</label><input id="a-passcode" type="text"></div>
+      <div class="form-sec">回線・プラン</div>
+      <div class="form-group"><label>キャリア</label>
+        <select id="a-carrier"><option>未設定</option><option>dz</option><option>sZ</option><option>aZ</option><option>dRZ</option><option>aRZ</option><option>sRZ</option><option>RZ</option><option>SoftBank</option></select>
+      </div>
+      <div class="form-group"><label>ギガプラン</label>
+        <select id="a-giga"><option>未設定</option><option>3GB</option><option>5GB</option><option>10GB</option><option>15GB</option><option>20GB</option><option>30GB</option><option>50GB</option><option>100GB</option><option>200GB</option><option>300GB</option><option>無制限</option></select>
+      </div>
+      <div class="form-group"><label>通話プラン</label>
+        <select id="a-call"><option>未設定</option><option>かけ放題（完全）</option><option>5分かけ放題</option><option>なし</option></select>
+      </div>
+      <div class="form-group"><label>月額料金（円）</label><input id="a-monthly" type="number" placeholder="例: 3000" min="0"></div>
+      <div class="form-sec">オプション</div>
+      <div class="form-group"><div class="check-row"><input type="checkbox" id="a-catch"><label for="a-catch">📞 キャッチフォン</label></div></div>
+      <div class="form-group"><div class="check-row"><input type="checkbox" id="a-voicemail"><label for="a-voicemail">📬 留守番電話</label></div></div>
+      <div class="form-sec">端末購入</div>
+      <div class="form-group"><label>端末購入プラン</label>
+        <select id="a-purchase"><option>未設定</option><option>買取</option><option>分割</option><option>12回</option><option>24回</option><option>36回</option><option>48回</option></select>
+      </div>
+      <div class="form-group"><label>端末購入金額（円）</label><input id="a-price" type="number" placeholder="例: 80000" min="0"></div>
+      <div class="form-group"><label>契約日</label><input id="a-contractDate" type="date"></div>
+      <div class="form-group"><label>更新年月日</label><input id="a-renewalDate" type="date"></div>
+    </div>
+    <button class="save-btn" style="margin-top:16px" onclick="addDevice()">＋ 追加してクラウドに保存</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== CONFIG =====
+const CARRIERS=['未設定','dz','sZ','aZ','dRZ','aRZ','sRZ','RZ','SoftBank'];
+const PURCHASE_PLANS=['未設定','買取','分割','12回','24回','36回','48回'];
+const GIGA_PLANS=['未設定','3GB','5GB','10GB','15GB','20GB','30GB','50GB','100GB','200GB','300GB','無制限'];
+const CALL_PLANS=['未設定','かけ放題（完全）','5分かけ放題','なし'];
+const LOCATIONS=['名古屋','福岡','大阪'];
+const DEVICE_TYPES=['iPhone','Android','iPad','パソコン','モバイルルーター'];
+const CARRIER_CLS={dz:'c-dz',sZ:'c-sz',aZ:'c-az',dRZ:'c-drz',aRZ:'c-arz',sRZ:'c-srz',RZ:'c-rz',SoftBank:'c-sb'};
+const TYPE_ICON={iPhone:['badge-iphone','📱'],Android:['badge-android','🤖'],iPad:['badge-ipad','📋'],パソコン:['badge-pc','💻'],モバイルルーター:['badge-router','📡']};
+
+const INITIAL_DEVICES=[
+  {id:1,type:"iPhone",model:"iPhoneSE2（64GB）ブラック",imei:"",phone:"080-5156-7704",location:"名古屋",dept:"CM",user:"山田",appleId:"yamada@zerogroup-co.jp",pass:"Zero6262",passcode:"6263",status:"貸出中"},
+  {id:2,type:"iPhone",model:"iPhoneSE3(64GB)スターライト",imei:"352348977968368",phone:"080-8899-1127",location:"名古屋",dept:"採用",user:"渡邉",appleId:"k.watanabe@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:3,type:"iPhone",model:"iPhoneSE3(64GB)ミッドナイト",imei:"356986732844949",phone:"090-5960-5227",location:"名古屋",dept:"CM",user:"川井",appleId:"m.kawai@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:4,type:"iPhone",model:"iPhoneSE3(64GB)ミッドナイト",imei:"354736439138232",phone:"090-9269-2077",location:"名古屋",dept:"営業",user:"榛葉",appleId:"shinba@zerogroup-co.jp",pass:"Zerocom6263",passcode:"6263",status:"貸出中"},
+  {id:5,type:"iPhone",model:"iPhoneSE2（64GB）ブラック",imei:"356785110331051",phone:"080-8438-1073",location:"名古屋",dept:"営業",user:"青木(幸)",appleId:"k.aoki@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:6,type:"iPhone",model:"iPhoneSE3(64GB)ミッドナイト",imei:"358974867585279",phone:"080-6971-9895",location:"名古屋",dept:"CM",user:"平",appleId:"d-taira@zerogroup-co.jp",pass:"Zero6263",passcode:"6263",status:"貸出中"},
+  {id:7,type:"iPhone",model:"iPhoneSE2（64GB）レッド",imei:"",phone:"080-5156-7706",location:"名古屋",dept:"WEB",user:"森田",appleId:"morita@zerogroup-co.jp",pass:"Zero5470",passcode:"6263",status:"貸出中"},
+  {id:8,type:"iPhone",model:"iPhoneSE3(64GB)スターライト",imei:"352707867401816",phone:"090-4018-2504",location:"名古屋",dept:"SV",user:"小林",appleId:"kobayashi@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:9,type:"iPhone",model:"iPhoneSE2（64GB）ホワイト",imei:"356781117026521",phone:"080-5156-7694",location:"名古屋",dept:"SV",user:"加藤(ほ)",appleId:"katou@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:10,type:"iPhone",model:"iPhoneSE2（64GB）レッド",imei:"356782117138167",phone:"080-5156-7709",location:"名古屋",dept:"業務",user:"勝",appleId:"katsu@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:11,type:"iPhone",model:"iPhoneSE2（64GB）ブラック",imei:"356796116654040",phone:"090-1060-9704",location:"名古屋",dept:"CM",user:"佐藤",appleId:"g.sato@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:12,type:"iPhone",model:"iPhoneSE2（64GB）レッド",imei:"356789117235810",phone:"090-7989-1449",location:"名古屋",dept:"営業",user:"栗本",appleId:"r.kurimoto@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:13,type:"Android",model:"OPPO A3 5G",imei:"862696071290896",phone:"090-1478-3073",location:"名古屋",dept:"業務",user:"岡田(桃)",appleId:"m.okada319@gmail.com",pass:"zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:14,type:"Android",model:"OPPO A3 5G",imei:"862696071082194",phone:"090-7761-8487",location:"名古屋",dept:"CM",user:"鈴木(智)",appleId:"t.suzuki6263zero@gmail.com",pass:"zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:15,type:"Android",model:"OPPO A3 5G",imei:"862696071082228",phone:"080-8834-9578",location:"名古屋",dept:"CM",user:"朝倉",appleId:"y.asakura6263@gmail.com",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:16,type:"Android",model:"OPPO A3 5G",imei:"862696071290839",phone:"090-4326-8837",location:"名古屋",dept:"営業",user:"杉山",appleId:"t.sugiyama.zero@gmail.com",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:17,type:"Android",model:"OPPO A79 5G",imei:"860846062470435",phone:"090-7363-4228",location:"名古屋",dept:"WEB",user:"加藤(真)",appleId:"mayk199810@gmail.com",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:18,type:"Android",model:"OPPO A303OP",imei:"860846062347054",phone:"080-8748-0493",location:"名古屋",dept:"CM",user:"岡田(貴)",appleId:"zeronextokada0130@gmail.com",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:19,type:"iPad",model:"iPad Pro（シルバー）",imei:"DLXTP524GMLD",phone:"",location:"名古屋",dept:"営業",user:"榛葉",appleId:"nagoya.eigyo@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:20,type:"iPad",model:"iPad Pro（シルバー）",imei:"DLXQXBGWGMLF",phone:"",location:"名古屋",dept:"CM",user:"平",appleId:"nagoya.eigyo@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:21,type:"iPad",model:"iPad10 WiFi 64GB（シルバー）",imei:"KJ2M2H757J",phone:"",location:"名古屋",dept:"営業",user:"犬塚",appleId:"t.inuzuka@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:22,type:"iPad",model:"iPad Pro12.9（シルバー）",imei:"DLXVH1E0J263",phone:"",location:"名古屋",dept:"営業",user:"青木(幸)",appleId:"nagoya.eigyo@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:23,type:"iPad",model:"iPad Pro（シルバー）",imei:"DLXSK1P7GMW3",phone:"",location:"名古屋",dept:"営業",user:"栗本",appleId:"nagoya.eigyo@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:24,type:"iPad",model:"iPad Pro第２世代（12.9インチ）",imei:"DLXW32CVJ295",phone:"",location:"名古屋",dept:"営業",user:"岡田(貴)",appleId:"t.okada@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+  {id:25,type:"iPad",model:"iPad Pro12.9（シルバー）",imei:"F6QXD00TGMLD",phone:"",location:"名古屋",dept:"営業",user:"杉山",appleId:"nagoya.eigyo@zerogroup-co.jp",pass:"Zerocom0102",passcode:"6263",status:"貸出中"},
+];
+
+function makeDevice(o){
+  return{
+    id:o.id,type:o.type||'iPhone',model:o.model||'',user:o.user||'',dept:o.dept||'',
+    location:o.location||'名古屋',phone:o.phone||'',imei:o.imei||'',
+    appleId:o.appleId||'',pass:o.pass||'',passcode:o.passcode||'',
+    status:o.status||'貸出中',carrier:o.carrier||'未設定',
+    gigaPlan:o.gigaPlan||'未設定',callPlan:o.callPlan||'未設定',
+    catchPhone:o.catchPhone||false,voicemail:o.voicemail||false,
+    monthlyFee:o.monthlyFee||'',purchasePlan:o.purchasePlan||'未設定',
+    devicePrice:o.devicePrice||'',contractDate:o.contractDate||'',renewalDate:o.renewalDate||''
+  };
+}
+
+// ===== STATE =====
+let devices=[], history=[], sortKey='id', sortDir='asc', revealed={}, currentId=null, nextId=100;
+let API_KEY='', BIN_ID='';
+
+// ===== CLOUD (JSONBin) =====
+const JSONBIN_BASE='https://api.jsonbin.io/v3';
+
+async function cloudSave(){
+  setLoading(true); setSyncStatus('⏫ 保存中...');
+  try{
+    const body=JSON.stringify({devices,history,nextId});
+    let url,method;
+    if(!BIN_ID){
+      url=`${JSONBIN_BASE}/b`;method='POST';
+    } else {
+      url=`${JSONBIN_BASE}/b/${BIN_ID}`;method='PUT';
+    }
+    const res=await fetch(url,{method,headers:{'Content-Type':'application/json','X-Master-Key':API_KEY,'X-Bin-Private':'false'},body});
+    const data=await res.json();
+    if(!BIN_ID && data.metadata?.id){
+      BIN_ID=data.metadata.id;
+      localStorage.setItem('zg_bin_id',BIN_ID);
+      // Show Bin ID to user
+      showToast(`✅ 保存完了！Bin ID: ${BIN_ID}（メモしてください）`,'success',6000);
+    } else {
+      showToast('✅ クラウドに保存しました','success');
+    }
+    setSyncStatus(`✅ 同期済 ${nowStr()}`);
+  }catch(e){
+    showToast('❌ 保存に失敗しました','error');
+    setSyncStatus('❌ 同期エラー');
+  }
+  setLoading(false);
+}
+
+async function syncFromCloud(){
+  if(!BIN_ID){showToast('Bin IDがありません。まずデータを追加して保存してください','error');return;}
+  setLoading(true);setSyncStatus('⏬ 取得中...');
+  try{
+    const res=await fetch(`${JSONBIN_BASE}/b/${BIN_ID}/latest`,{headers:{'X-Master-Key':API_KEY}});
+    const data=await res.json();
+    const rec=data.record;
+    if(rec?.devices){
+      devices=rec.devices.map(d=>makeDevice(d));
+      history=rec.history||[];
+      nextId=rec.nextId||devices.length+100;
+      rebuildDeptFilter();render();updateStats();
+      showToast('🔄 最新データを取得しました','success');
+      setSyncStatus(`✅ 同期済 ${nowStr()}`);
+    }
+  }catch(e){
+    showToast('❌ 取得に失敗しました','error');
+    setSyncStatus('❌ 同期エラー');
+  }
+  setLoading(false);
+}
+
+function setLoading(on){
+  document.getElementById('loading-bar').classList.toggle('show',on);
+}
+function setSyncStatus(msg){
+  document.getElementById('sync-status').textContent=msg;
+}
+function nowStr(){
+  return new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ===== SETUP =====
+async function setupStart(){
+  const key=document.getElementById('api-key-input').value.trim();
+  const binId=document.getElementById('bin-id-input').value.trim();
+  if(!key){showToast('APIキーを入力してください','error');return;}
+  API_KEY=key;
+  BIN_ID=binId;
+  localStorage.setItem('zg_api_key',API_KEY);
+  if(BIN_ID) localStorage.setItem('zg_bin_id',BIN_ID);
+  document.getElementById('setup-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  ['search','f-loc','f-dept','f-type','f-carrier','f-status'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.addEventListener('change',render);el.addEventListener('input',render);
+  });
+  if(BIN_ID){
+    await syncFromCloud();
+  } else {
+    // First time: load initial data
+    devices=INITIAL_DEVICES.map(d=>makeDevice(d));
+    nextId=26;
+    rebuildDeptFilter();render();updateStats();
+    setSyncStatus('🆕 初回データ読込済');
+    showToast('初回データを読み込みました。「＋追加」後にクラウドへ保存されます','success',4000);
+  }
+}
+
+function resetSetup(){
+  if(!confirm('設定をリセットしてAPIキー入力画面に戻りますか？')) return;
+  localStorage.removeItem('zg_api_key');
+  localStorage.removeItem('zg_bin_id');
+  location.reload();
+}
+
+// ===== AUTO-LOAD =====
+window.addEventListener('DOMContentLoaded',()=>{
+  const savedKey=localStorage.getItem('zg_api_key');
+  const savedBin=localStorage.getItem('zg_bin_id');
+  if(savedKey){
+    document.getElementById('api-key-input').value=savedKey;
+    if(savedBin) document.getElementById('bin-id-input').value=savedBin;
+    // auto-start
+    API_KEY=savedKey; BIN_ID=savedBin||'';
+    document.getElementById('setup-screen').style.display='none';
+    document.getElementById('app').style.display='block';
+    ['search','f-loc','f-dept','f-type','f-carrier','f-status'].forEach(id=>{
+      const el=document.getElementById(id);
+      el.addEventListener('change',render);el.addEventListener('input',render);
+    });
+    if(BIN_ID){
+      syncFromCloud();
+    } else {
+      devices=INITIAL_DEVICES.map(d=>makeDevice(d));
+      nextId=26;
+      rebuildDeptFilter();render();updateStats();
+      setSyncStatus('🆕 初回データ読込済');
+    }
+  }
+});
+
+// ===== HELPERS =====
+function rebuildDeptFilter(){
+  const sel=document.getElementById('f-dept');
+  const cur=sel.value;
+  sel.innerHTML='<option>すべて（部署）</option>';
+  [...new Set(devices.map(d=>d.dept))].sort().forEach(d=>{const o=document.createElement('option');o.textContent=d;sel.appendChild(o);});
+  try{sel.value=cur;}catch(e){}
+}
+function scls(s){return{貸出中:'s-lent',返却済:'s-returned',修理中:'s-repair',保管中:'s-stored'}[s]||'s-stored';}
+function loccls(l){return{名古屋:'loc-nagoya',福岡:'loc-fukuoka',大阪:'loc-osaka'}[l]||'';}
+function typeBadge(t){const[c,i]=TYPE_ICON[t]||['c-other','📦'];return`<span class="badge-type ${c}">${i} ${t}</span>`;}
+function locBadge(l){return l?`<span class="loc-tag ${loccls(l)}">${l}</span>`:'<span class="na">—</span>';}
+function carrierBadge(c){if(!c||c==='未設定')return'<span class="na">—</span>';return`<span class="carrier-tag ${CARRIER_CLS[c]||'c-other'}">${c}</span>`;}
+function planCell(v){return v&&v!=='未設定'?`<span style="font-size:11px;color:#374151">${v}</span>`:'<span class="na">—</span>';}
+function optBadge(on,label){return`<span class="opt-badge ${on?'opt-on':'opt-off'}">${on?'✓ '+label:'— '+label}</span>`;}
+function yenCell(v){return v?`<span class="yen">¥${Number(v).toLocaleString()}</span>`:'<span class="na">—</span>';}
+function renewalCell(ds){
+  if(!ds)return'<span class="na">—</span>';
+  const d=new Date(ds),now=new Date();now.setHours(0,0,0,0);
+  const diff=Math.floor((d-now)/86400000);
+  const cls=diff<0?'warn-past':diff<=60?'warn-soon':'';
+  return`<span class="${cls}" style="font-size:11px">${ds.replace(/-/g,'/')}${diff<0?' ⚠️':diff<=60?' 🔔':''}</span>`;
+}
+function dateCell(ds){return ds?`<span style="font-size:11px">${ds.replace(/-/g,'/')}</span>`:'<span class="na">—</span>';}
+function statusSel(id,s,sp=true){
+  const o=['貸出中','返却済','修理中','保管中'].map(x=>`<option${x===s?' selected':''}>${x}</option>`).join('');
+  const stop=sp?'event.stopPropagation();':'';
+  return`<select class="status-select ${scls(s)}" onclick="${stop}" onchange="${stop}updateStatus(${id},this.value)">${o}</select>`;
+}
+function maskedCell(id,f,v){
+  const k=`${id}-${f}`,show=revealed[k];
+  const safe=String(v).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  return`<span class="masked-wrap"><span class="masked-text" id="mv-${k}" style="letter-spacing:${show?'0':'2px'}">${show?v:'••••••'}</span><button class="mask-btn" onclick="event.stopPropagation();toggleMask('${k}','${safe}')">${show?'🙈':'👁'}</button></span>`;
+}
+function toggleMask(k,v){
+  revealed[k]=!revealed[k];
+  const el=document.getElementById('mv-'+k);
+  if(el){el.textContent=revealed[k]?v:'••••••';el.style.letterSpacing=revealed[k]?'0':'2px';el.nextElementSibling.textContent=revealed[k]?'🙈':'👁';}
+}
+function selOpts(arr,val){return arr.map(a=>`<option${a===val?' selected':''}>${a}</option>`).join('');}
+function toggleHtml(id,checked){return`<label class="toggle-wrap"><input type="checkbox" id="${id}"${checked?' checked':''}><span class="toggle-slider"></span></label>`;}
+
+// ===== FILTER & RENDER =====
+function getFiltered(){
+  const q=document.getElementById('search').value.toLowerCase();
+  const fl=document.getElementById('f-loc').value.replace('すべて（拠点）','すべて');
+  const fd=document.getElementById('f-dept').value.replace('すべて（部署）','すべて');
+  const ft=document.getElementById('f-type').value.replace('すべて（種別）','すべて');
+  const fc=document.getElementById('f-carrier').value.replace('すべて（キャリア）','すべて');
+  const fs=document.getElementById('f-status').value.replace('すべて（状態）','すべて');
+  return devices.filter(d=>{
+    const m=!q||[d.model,d.user,d.dept,d.phone,d.imei,d.appleId,d.carrier,d.gigaPlan,d.callPlan,d.purchasePlan,d.location,d.type].some(v=>String(v).toLowerCase().includes(q));
+    return m&&(fl==='すべて'||d.location===fl)&&(fd==='すべて'||d.dept===fd)&&(ft==='すべて'||d.type===ft)&&(fc==='すべて'||d.carrier===fc)&&(fs==='すべて'||d.status===fs);
+  }).sort((a,b)=>{
+    const av=String(a[sortKey]||''),bv=String(b[sortKey]||'');
+    return sortDir==='asc'?av.localeCompare(bv,'ja'):bv.localeCompare(av,'ja');
+  });
+}
+
+function render(){
+  const f=getFiltered();
+  document.getElementById('count-label').textContent=f.length+'件表示';
+  const tbody=document.getElementById('tbody'),empty=document.getElementById('empty-msg');
+  if(!f.length){tbody.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  tbody.innerHTML=f.map(d=>`
+    <tr onclick="openModal(${d.id})">
+      <td>${typeBadge(d.type)}</td>
+      <td style="font-weight:600;color:#1e293b;max-width:130px;overflow:hidden;text-overflow:ellipsis">${d.model}</td>
+      <td><span class="user-tag">${d.user}</span></td>
+      <td style="color:#64748b;font-size:11px">${d.dept}</td>
+      <td>${locBadge(d.location)}</td>
+      <td class="phone-text">${d.phone||'<span class="na">—</span>'}</td>
+      <td>${carrierBadge(d.carrier)}</td>
+      <td>${planCell(d.gigaPlan)}</td>
+      <td>${planCell(d.callPlan)}</td>
+      <td>${optBadge(d.catchPhone,'キャッチ')}</td>
+      <td>${optBadge(d.voicemail,'留守電')}</td>
+      <td>${yenCell(d.monthlyFee)}</td>
+      <td>${planCell(d.purchasePlan)}</td>
+      <td>${yenCell(d.devicePrice)}</td>
+      <td>${dateCell(d.contractDate)}</td>
+      <td>${renewalCell(d.renewalDate)}</td>
+      <td style="font-size:11px;color:#64748b;max-width:110px;overflow:hidden;text-overflow:ellipsis">${d.appleId}</td>
+      <td onclick="event.stopPropagation()">${maskedCell(d.id,'pass',d.pass)}</td>
+      <td onclick="event.stopPropagation()">${statusSel(d.id,d.status)}</td>
+    </tr>`).join('');
+}
+
+function updateStats(){
+  document.getElementById('s-total').textContent=devices.length;
+  document.getElementById('s-lent').textContent=devices.filter(d=>d.status==='貸出中').length;
+  document.getElementById('s-ret').textContent=devices.filter(d=>d.status==='返却済').length;
+  document.getElementById('s-rep').textContent=devices.filter(d=>d.status==='修理中').length;
+  document.getElementById('s-nagoya').textContent=devices.filter(d=>d.location==='名古屋').length;
+  document.getElementById('s-fukuoka').textContent=devices.filter(d=>d.location==='福岡').length;
+  document.getElementById('s-osaka').textContent=devices.filter(d=>d.location==='大阪').length;
+}
+
+// ===== ACTIONS =====
+async function updateStatus(id,ns){
+  const d=devices.find(x=>x.id===id);if(!d)return;
+  const old=d.status;d.status=ns;
+  history.unshift({id:Date.now(),model:d.model,user:d.user,location:d.location,from:old,to:ns,time:new Date().toLocaleString('ja-JP')});
+  updateStats();
+  await cloudSave();
+}
+
+function openModal(id){
+  const d=devices.find(x=>x.id===id);if(!d)return;
+  currentId=id;
+  document.getElementById('m-badge').innerHTML=typeBadge(d.type);
+  document.getElementById('m-model').textContent=d.model;
+  document.getElementById('m-sub').textContent=`${d.location} / ${d.dept}`;
+  document.getElementById('m-rows').innerHTML=`
+    <div class="msec">基本情報</div>
+    <div class="mrow"><span class="mlabel">使用者</span><span class="mval"><span class="user-tag">${d.user}</span></span></div>
+    <div class="mrow"><span class="mlabel">種別</span><select id="m-type" class="msel">${selOpts(DEVICE_TYPES,d.type)}</select></div>
+    <div class="mrow"><span class="mlabel">拠点</span><select id="m-loc" class="msel">${selOpts(LOCATIONS,d.location)}</select></div>
+    <div class="mrow"><span class="mlabel">電話番号</span><span class="mval phone-text">${d.phone||'—'}</span></div>
+    <div class="mrow"><span class="mlabel">IMEI / シリアル</span><span class="mval phone-text" style="font-size:11px">${d.imei||'—'}</span></div>
+    <div class="mrow"><span class="mlabel">Apple ID</span><span class="mval" style="font-size:12px;max-width:200px;word-break:break-all;text-align:right">${d.appleId}</span></div>
+    <div class="mrow"><span class="mlabel">パスワード</span><span class="mval">${maskedCell(id,'mpass',d.pass)}</span></div>
+    <div class="mrow"><span class="mlabel">画面ロック</span><span class="mval">${maskedCell(id,'mcode',d.passcode)}</span></div>
+    <div class="msec">回線・プラン</div>
+    <div class="mrow"><span class="mlabel">キャリア</span><select id="m-carrier" class="msel">${selOpts(CARRIERS,d.carrier)}</select></div>
+    <div class="mrow"><span class="mlabel">ギガプラン</span><select id="m-giga" class="msel">${selOpts(GIGA_PLANS,d.gigaPlan)}</select></div>
+    <div class="mrow"><span class="mlabel">通話プラン</span><select id="m-call" class="msel">${selOpts(CALL_PLANS,d.callPlan)}</select></div>
+    <div class="mrow"><span class="mlabel">月額料金（円）</span><input type="number" id="m-monthly" class="minp" value="${d.monthlyFee||''}" placeholder="3000" min="0"></div>
+    <div class="msec">オプション</div>
+    <div class="mrow"><span class="mlabel">📞 キャッチフォン</span><div class="mtoggle">${toggleHtml('m-catch',d.catchPhone)}</div></div>
+    <div class="mrow"><span class="mlabel">📬 留守番電話</span><div class="mtoggle">${toggleHtml('m-voicemail',d.voicemail)}</div></div>
+    <div class="msec">端末購入</div>
+    <div class="mrow"><span class="mlabel">端末購入プラン</span><select id="m-purchase" class="msel">${selOpts(PURCHASE_PLANS,d.purchasePlan)}</select></div>
+    <div class="mrow"><span class="mlabel">端末購入金額（円）</span><input type="number" id="m-price" class="minp" value="${d.devicePrice||''}" placeholder="80000" min="0"></div>
+    <div class="mrow"><span class="mlabel">契約日</span><input type="date" id="m-contractDate" class="minp" value="${d.contractDate||''}"></div>
+    <div class="mrow"><span class="mlabel">更新年月日</span><input type="date" id="m-renewalDate" class="minp" value="${d.renewalDate||''}"></div>
+    <div class="msec">ステータス</div>
+    <div class="mrow"><span class="mlabel">ステータス</span>${statusSel(id,d.status,false)}</div>
+  `;
+  document.getElementById('modal').classList.add('show');
+}
+
+async function saveModal(){
+  if(!currentId)return;
+  const d=devices.find(x=>x.id===currentId);if(!d)return;
+  d.type=document.getElementById('m-type').value;
+  d.location=document.getElementById('m-loc').value;
+  d.carrier=document.getElementById('m-carrier').value;
+  d.gigaPlan=document.getElementById('m-giga').value;
+  d.callPlan=document.getElementById('m-call').value;
+  d.monthlyFee=document.getElementById('m-monthly').value;
+  d.catchPhone=document.getElementById('m-catch').checked;
+  d.voicemail=document.getElementById('m-voicemail').checked;
+  d.purchasePlan=document.getElementById('m-purchase').value;
+  d.devicePrice=document.getElementById('m-price').value;
+  d.contractDate=document.getElementById('m-contractDate').value;
+  d.renewalDate=document.getElementById('m-renewalDate').value;
+  render();updateStats();closeModal();
+  await cloudSave();
+}
+
+async function deleteDevice(){
+  if(!currentId)return;
+  const d=devices.find(x=>x.id===currentId);if(!d)return;
+  if(!confirm(`「${d.user}」の「${d.model}」を削除しますか？`))return;
+  devices=devices.filter(x=>x.id!==currentId);
+  rebuildDeptFilter();render();updateStats();closeModal();
+  await cloudSave();
+  showToast(`${d.user}の端末を削除しました`,'success');
+}
+
+function closeModal(){document.getElementById('modal').classList.remove('show');}
+
+async function addDevice(){
+  const model=document.getElementById('a-model').value.trim();
+  const user=document.getElementById('a-user').value.trim();
+  if(!model||!user){showToast('⚠️ 機種名と使用者は必須です','error');return;}
+  devices.push(makeDevice({
+    id:nextId++,
+    type:document.getElementById('a-type').value,model,user,
+    dept:document.getElementById('a-dept').value.trim()||'未設定',
+    location:document.getElementById('a-loc').value,
+    phone:document.getElementById('a-phone').value.trim(),
+    imei:document.getElementById('a-imei').value.trim(),
+    appleId:document.getElementById('a-appleId').value.trim(),
+    pass:document.getElementById('a-pass').value.trim(),
+    passcode:document.getElementById('a-passcode').value.trim(),
+    carrier:document.getElementById('a-carrier').value,
+    gigaPlan:document.getElementById('a-giga').value,
+    callPlan:document.getElementById('a-call').value,
+    monthlyFee:document.getElementById('a-monthly').value,
+    catchPhone:document.getElementById('a-catch').checked,
+    voicemail:document.getElementById('a-voicemail').checked,
+    purchasePlan:document.getElementById('a-purchase').value,
+    devicePrice:document.getElementById('a-price').value,
+    contractDate:document.getElementById('a-contractDate').value,
+    renewalDate:document.getElementById('a-renewalDate').value,
+    status:'貸出中',
+  }));
+  rebuildDeptFilter();render();updateStats();
+  document.getElementById('add-modal').classList.remove('show');
+  ['a-model','a-user','a-dept','a-phone','a-imei','a-appleId','a-pass','a-passcode','a-monthly','a-price','a-contractDate','a-renewalDate'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('a-catch').checked=false;
+  document.getElementById('a-voicemail').checked=false;
+  await cloudSave();
+}
+
+function sortBy(key){
+  if(sortKey===key)sortDir=sortDir==='asc'?'desc':'asc';else{sortKey=key;sortDir='asc';}
+  document.querySelectorAll('th button').forEach(b=>b.classList.remove('active'));
+  const b=document.getElementById('sb-'+key);if(b)b.classList.add('active');
+  render();
+}
+
+function switchTab(tab,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-list').style.display=tab==='list'?'block':'none';
+  document.getElementById('tab-history').style.display=tab==='history'?'block':'none';
+  if(tab==='history')renderHistory();
+}
+
+function renderHistory(){
+  const el=document.getElementById('history-list');
+  if(!history.length){el.innerHTML='<div class="history-empty"><div style="font-size:40px;margin-bottom:12px">📭</div><div>まだ更新履歴はありません</div></div>';return;}
+  el.innerHTML=history.map(h=>`<div class="history-item"><div style="font-size:26px">📝</div><div style="flex:1"><div style="font-weight:700;color:#1e293b">${h.user} — ${h.model} <span style="font-size:11px;color:#64748b">(${h.location})</span></div><div style="font-size:12px;color:#64748b;margin-top:2px"><span style="color:#ef4444;font-weight:600">${h.from}</span><span style="margin:0 6px">→</span><span style="color:#10b981;font-weight:600">${h.to}</span></div></div><div style="font-size:11px;color:#94a3b8;white-space:nowrap">${h.time}</div></div>`).join('');
+}
+
+let toastTimer=null;
+function showToast(msg,type='success',duration=2500){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className=`toast show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),duration);
+}
+
+function exportCSV(){
+  const f=getFiltered();
+  const hdr=['ID','種別','モデル','IMEI/シリアル','電話番号','拠点','部署','使用者','キャリア','ギガプラン','通話プラン','キャッチフォン','留守番電話','月額料金','購入プラン','端末購入金額','契約日','更新年月日','AppleID','パスワード','パスコード','ステータス'];
+  const rows=f.map(d=>[d.id,d.type,d.model,d.imei,d.phone,d.location,d.dept,d.user,d.carrier,d.gigaPlan,d.callPlan,d.catchPhone?'あり':'なし',d.voicemail?'あり':'なし',d.monthlyFee,d.purchasePlan,d.devicePrice,d.contractDate,d.renewalDate,d.appleId,d.pass,d.passcode,d.status]);
+  const csv=[hdr,...rows].map(r=>r.map(c=>`"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='端末管理.csv';a.click();
+  showToast('CSVをダウンロードしました','success');
+}
+</script>
+</body>
+</html>
